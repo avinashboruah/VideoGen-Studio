@@ -293,8 +293,8 @@ def _update_progress(project_id: str, progress: float):
 
 def _extract_audio_segment(clip, tmpdir: Path, idx: int):
     """Extract a trimmed, volume-adjusted audio segment using FFmpeg."""
-    source = Path(clip.source_path)
-    if not source.exists():
+    source = config.resolve_storage_path(clip.source_path)
+    if not source or not source.exists():
         logger.warning("Clip %s source not found: %s", clip.id, clip.source_path)
         return None
 
@@ -366,8 +366,8 @@ def _make_video_concat(video_clips, total_duration_s: float,
     result = _VideoConcatResult()
 
     for i, clip in enumerate(video_clips):
-        source = Path(clip.source_path)
-        if not source.exists():
+        source = config.resolve_storage_path(clip.source_path)
+        if not source or not source.exists():
             continue
 
         duration_ms = clip.end_time_ms - clip.start_time_ms

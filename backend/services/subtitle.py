@@ -30,8 +30,10 @@ async def generate_subtitle_track(clip_id: str, language: str | None, stt_model:
     if not clip.source_path:
         raise ValueError("Clip has no audio source — generate voiceover first")
 
-    audio_path = Path(clip.source_path)
-    if not audio_path.exists():
+    from .. import config
+
+    audio_path = config.resolve_storage_path(clip.source_path)
+    if not audio_path or not audio_path.exists():
         raise ValueError("Audio file not found on disk")
 
     from ..services.transcribe import get_whisper_model

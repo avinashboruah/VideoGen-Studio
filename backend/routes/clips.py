@@ -135,8 +135,10 @@ async def get_clip_audio(project_id: str, clip_id: str, db: Session = Depends(ge
     if not clip or not clip.source_path:
         raise HTTPException(status_code=404, detail="Clip audio not found")
 
-    audio_path = Path(clip.source_path)
-    if not audio_path.exists():
+    from .. import config
+
+    audio_path = config.resolve_storage_path(clip.source_path)
+    if not audio_path or not audio_path.exists():
         raise HTTPException(status_code=404, detail="Audio file not found on disk")
 
     media_type, _ = mimetypes.guess_type(audio_path.name)

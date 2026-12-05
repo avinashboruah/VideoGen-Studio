@@ -4,6 +4,7 @@ import logging
 import shutil
 from pathlib import Path
 
+from .. import config
 from ..database.models import Clip, Project
 from ..backends.video import get_video_backend
 from ..utils.progress import get_progress_manager
@@ -44,15 +45,17 @@ async def run_video_generation(
         if not backend.is_loaded():
             await backend.load_model(model)
 
-        async def progress_callback(current: int, total: int):
+        def progress_callback(current: int, total: int):
             progress.update_progress(
                 task_id, current, total, filename="Generating frames...",
                 status="generating",
             )
 
         if image_path:
+            resolved_image = config.resolve_storage_path(image_path)
+            effective_image_path = str(resolved_image) if resolved_image else image_path
             video_path, duration = await backend.generate_from_image(
-                image_path=image_path,
+                image_path=effective_image_path,
                 prompt=prompt,
                 num_frames=num_frames,
                 seed=seed,
@@ -68,7 +71,7 @@ async def run_video_generation(
                 progress_callback=progress_callback,
             )
 
-        clips_dir = Path("data") / "projects" / project_id / "clips"
+        clips_dir = config.get_projects_dir() / project_id / "clips"
         clips_dir.mkdir(parents=True, exist_ok=True)
 
         final_path = clips_dir / f"{clip_id}.mp4"
@@ -77,7 +80,7 @@ async def run_video_generation(
         with SASession(bind=engine) as db:
             clip = db.query(Clip).filter(Clip.id == clip_id).first()
             if clip:
-                clip.source_path = f"data/projects/{project_id}/clips/{clip_id}.mp4"
+                clip.source_path = config.to_storage_path(final_path)
                 clip.end_time_ms = int(duration * 1000)
                 clip.model = model
                 clip.seed = seed

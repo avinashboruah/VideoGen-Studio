@@ -30,41 +30,65 @@ class VideoBackend(Protocol):
     def is_loaded(self) -> bool: ...
 
 
+_VIDEO_ENGINE_ALIASES = {
+    "cogvideo": "cogvideo",
+    "cogvideo-5b": "cogvideo",
+    "cogvideo-5b-i2v": "cogvideo",
+    "cogvideo-2b": "cogvideo-2b",
+    "cogvideo-2b-t2v": "cogvideo-2b",
+    "wan-t2v": "wan-t2v",
+    "wan-t2v-1.3b": "wan-t2v",
+    "wan-i2v": "wan-i2v",
+    "wan-i2v-14b": "wan-i2v",
+    "ltx": "ltx",
+    "ltx-video": "ltx",
+    "hunyuan": "hunyuan",
+    "hunyuan-video": "hunyuan",
+    "mochi": "mochi",
+    "mochi-1-preview": "mochi",
+    "svd": "svd",
+    "svd-xt": "svd",
+}
+
 _video_backends: dict[str, "VideoBackend"] = {}
 _video_backends_lock = threading.Lock()
 
 
 def get_video_backend(engine: str) -> VideoBackend:
-    """Get or create a video backend for the given engine."""
-    if engine in _video_backends:
-        return _video_backends[engine]
+    """Get or create a video backend for the given engine or model name."""
+    canonical = _VIDEO_ENGINE_ALIASES.get(engine)
+    if canonical is None:
+        raise ValueError(f"Unknown video engine: {engine}")
+
+    if canonical in _video_backends:
+        return _video_backends[canonical]
 
     with _video_backends_lock:
-        if engine in _video_backends:
-            return _video_backends[engine]
+        if canonical in _video_backends:
+            return _video_backends[canonical]
 
-        if engine == "cogvideo" or engine == "cogvideo-2b":
+        if canonical in ("cogvideo", "cogvideo-2b"):
             from .cogvideo_backend import CogVideoBackend
             backend = CogVideoBackend()
-        elif engine == "wan-t2v" or engine == "wan-i2v":
+        elif canonical in ("wan-t2v", "wan-i2v"):
             from .wan_backend import WanBackend
             backend = WanBackend()
-        elif engine == "ltx":
+        elif canonical == "ltx":
             from .ltx_backend import LTXVideoBackend
             backend = LTXVideoBackend()
-        elif engine == "hunyuan":
+        elif canonical == "hunyuan":
             from .hunyuan_backend import HunyuanVideoBackend
             backend = HunyuanVideoBackend()
-        elif engine == "mochi":
+        elif canonical == "mochi":
             from .mochi_backend import MochiBackend
             backend = MochiBackend()
-        elif engine == "svd":
+        elif canonical == "svd":
             from .svd_backend import StableVideoDiffusionBackend
             backend = StableVideoDiffusionBackend()
         else:
             raise ValueError(f"Unknown video engine: {engine}")
 
-        _video_backends[engine] = backend
+        _video_backends[canonical] = backend
         return backend
 
 

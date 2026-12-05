@@ -25,7 +25,7 @@ Zipvoice @ git+https://github.com/ysharma3501/LuxTTS.git
 # --no-deps in the setup script because it pins numpy<1.26 / torch==2.6
 # which are incompatible with Python 3.12+)
 conformer>=0.3.2
-diffusers>=0.29.0
+diffusers>=0.33.0
 omegaconf
 pykakasi
 resemble-perth>=1.0.1
@@ -70,3 +70,5 @@ sse-starlette>=2.0
 # Utilities
 python-multipart>=0.0.6
 Pillow>=10.0.0
+imageio>=2.34.0
+imageio-ffmpeg>=0.4.9

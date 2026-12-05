@@ -103,6 +103,7 @@ class PyTorchTTSBackend:
             # .hf-cache/hub and .hf-cache/transformers, causing speech_tokenizer
             # and preprocessor_config.json to fail to resolve during load.
             from huggingface_hub import constants as hf_constants
+            from ..utils.platform_detect import get_cuda_dtype
             tts_cache_dir = hf_constants.HF_HUB_CACHE
 
             if self.device == "cpu":
@@ -113,11 +114,12 @@ class PyTorchTTSBackend:
                     low_cpu_mem_usage=False,
                 )
             else:
+                model_dtype = get_cuda_dtype() if self.device == "cuda" else torch.bfloat16
                 self.model = Qwen3TTSModel.from_pretrained(
                     model_path,
                     cache_dir=tts_cache_dir,
                     device_map=self.device,
-                    torch_dtype=torch.bfloat16,
+                    torch_dtype=model_dtype,
                 )
 
         self._current_model_size = model_size

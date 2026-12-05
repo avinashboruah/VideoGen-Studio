@@ -47,10 +47,21 @@ def get_vram_gb() -> Optional[float]:
     import torch
     try:
         if torch.cuda.is_available():
-            return torch.cuda.get_device_properties(0).total_mem / (1024**3)
+            return torch.cuda.get_device_properties(0).total_memory / (1024**3)
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
             import psutil
             return psutil.virtual_memory().total / (1024**3) * 0.5
     except Exception:
         pass
     return None
+
+
+def get_cuda_dtype(prefer_bfloat16: bool = True):
+    """Return bfloat16 when CUDA hardware supports it, otherwise float16."""
+    import torch
+
+    if prefer_bfloat16 and torch.cuda.is_available():
+        is_bf16_supported = getattr(torch.cuda, "is_bf16_supported", None)
+        if callable(is_bf16_supported) and is_bf16_supported():
+            return torch.bfloat16
+    return torch.float16

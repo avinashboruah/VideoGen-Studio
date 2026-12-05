@@ -204,6 +204,18 @@ class TestVideoBackendFactory:
         from backend.backends.video.wan_backend import WanBackend
         assert isinstance(backend, WanBackend)
 
+    def test_model_name_aliases_resolve_to_same_singleton(self):
+        from backend.backends.video import get_video_backend, reset_video_backends
+        reset_video_backends()
+        assert get_video_backend("cogvideo-2b-t2v") is get_video_backend("cogvideo-2b")
+        assert get_video_backend("cogvideo-5b-i2v") is get_video_backend("cogvideo")
+        assert get_video_backend("wan-t2v-1.3b") is get_video_backend("wan-t2v")
+        assert get_video_backend("wan-i2v-14b") is get_video_backend("wan-i2v")
+        assert get_video_backend("ltx-video") is get_video_backend("ltx")
+        assert get_video_backend("hunyuan-video") is get_video_backend("hunyuan")
+        assert get_video_backend("mochi-1-preview") is get_video_backend("mochi")
+        assert get_video_backend("svd-xt") is get_video_backend("svd")
+
     def test_unknown_engine_raises(self):
         from backend.backends.video import get_video_backend
         with pytest.raises(ValueError, match="Unknown video engine"):

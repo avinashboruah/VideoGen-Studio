@@ -4,6 +4,7 @@ import asyncio
 import logging
 from pathlib import Path
 
+from .. import config
 from ..database.models import Clip
 
 logger = logging.getLogger(__name__)
@@ -42,14 +43,14 @@ async def run_voiceover_generation(task_id: str, clip_id: str, profile, engine: 
             if not clip:
                 return
 
-            clips_dir = Path("data") / "projects" / clip.project_id / "clips"
+            clips_dir = config.get_projects_dir() / clip.project_id / "clips"
             clips_dir.mkdir(parents=True, exist_ok=True)
-            wav_path = str(clips_dir / f"{clip_id}.wav")
+            wav_path = clips_dir / f"{clip_id}.wav"
 
-            await _write_audio(wav_path, audio_array, sample_rate)
+            await _write_audio(str(wav_path), audio_array, sample_rate)
 
             duration = len(audio_array) / sample_rate
-            clip.source_path = f"data/projects/{clip.project_id}/clips/{clip_id}.wav"
+            clip.source_path = config.to_storage_path(wav_path)
             clip.end_time_ms = int(duration * 1000)
             db.commit()
 

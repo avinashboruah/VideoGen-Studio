@@ -111,10 +111,12 @@ class QwenCustomVoiceBackend:
                     low_cpu_mem_usage=False,
                 )
             else:
+                from ..utils.platform_detect import get_cuda_dtype
+                model_dtype = get_cuda_dtype() if self.device == "cuda" else torch.bfloat16
                 self.model = Qwen3TTSModel.from_pretrained(
                     model_path,
                     device_map=self.device,
-                    torch_dtype=torch.bfloat16,
+                    torch_dtype=model_dtype,
                 )
 
         self._current_model_size = model_size

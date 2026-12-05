@@ -66,12 +66,22 @@ async def generate_video(
 
     if image_path:
         # Auto-upgrade text-to-video CogVideo request to image-to-video variant
-        if model_name in ("cogvideo-2b", "cogvideo-2b-t2v", "cogvideo"):
+        if model_name in ("cogvideo-2b", "cogvideo-2b-t2v"):
             model_name = "cogvideo-5b-i2v"
-        elif model_name not in ("cogvideo-5b-i2v", "ltx-video", "wan-i2v"):
+        elif model_name not in (
+            "cogvideo",
+            "cogvideo-5b",
+            "cogvideo-5b-i2v",
+            "ltx",
+            "ltx-video",
+            "wan-i2v",
+            "wan-i2v-14b",
+            "svd",
+            "svd-xt",
+        ):
             raise HTTPException(
                 status_code=400,
-                detail=f"Image-to-Video generation is not supported for model: {body.model}. Please use a CogVideo model for chained generation."
+                detail=f"Image-to-Video generation is not supported for model: {body.model}. Use an I2V-capable model (cogvideo-5b-i2v, wan-i2v-14b, ltx-video, or svd-xt)."
             )
 
     clip = Clip(

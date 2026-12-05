@@ -59,9 +59,9 @@ class CogVideoBackend:
 
     def _hf_repo_for_size(self, model_size: str) -> str:
         # Normalize model size and fallbacks (like "default" or engine IDs)
-        if model_size in ("default", "cogvideo", "cogvideo-2b", "cogvideo-2b-t2v"):
+        if model_size in ("default", "cogvideo-2b", "cogvideo-2b-t2v"):
             model_size = "2B"
-        elif model_size in ("cogvideo-5b", "cogvideo-5b-i2v"):
+        elif model_size in ("cogvideo", "cogvideo-5b", "cogvideo-5b-i2v"):
             model_size = "5B"
 
         for cfg in self.MODEL_CONFIGS:
@@ -119,7 +119,7 @@ class CogVideoBackend:
         from backend.backends.base import is_model_cached, model_load_progress
 
         resolved_size = "2B"
-        if model_size in ("cogvideo-5b", "cogvideo-5b-i2v", "5B"):
+        if model_size in ("cogvideo", "cogvideo-5b", "cogvideo-5b-i2v", "5B"):
             resolved_size = "5B"
 
         repo = self._hf_repo_for_size(model_size)

@@ -10,7 +10,7 @@ import imageio
 import torch
 
 from .. import ModelConfig
-from ...utils.platform_detect import get_device, get_vram_gb
+from ...utils.platform_detect import get_cuda_dtype, get_device, get_vram_gb
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ class HunyuanVideoBackend:
     def __init__(self):
         self._pipe = None
         self._device = get_device()
-        self._dtype = torch.bfloat16 if self._device == "cuda" else torch.float32
+        self._dtype = get_cuda_dtype() if self._device == "cuda" else torch.float32
 
     async def load_model(self, model_size: str = "default") -> None:
         import asyncio
