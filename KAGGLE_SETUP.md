@@ -44,6 +44,8 @@ set -e
 cd /kaggle/working
 if [ ! -d "VideoGen-Studio" ]; then
   git clone https://github.com/Avinash55o/VideoGen-Studio.git
+else
+  git -C VideoGen-Studio pull --ff-only
 fi
 cd VideoGen-Studio
 

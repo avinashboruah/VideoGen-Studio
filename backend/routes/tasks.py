@@ -77,7 +77,7 @@ async def get_active_tasks():
                 models.ActiveDownloadTask(
                     model_name=model_name,
                     status=task.status,
-                    started_at=task.started_at,
+                    started_at=task.started_at.isoformat() if isinstance(task.started_at, datetime) else str(task.started_at),
                     error=error,
                     progress=prog.get("progress"),
                     current=prog.get("current"),
@@ -99,7 +99,7 @@ async def get_active_tasks():
                 models.ActiveDownloadTask(
                     model_name=model_name,
                     status=progress.get("status", "downloading"),
-                    started_at=started_at,
+                    started_at=started_at.isoformat() if isinstance(started_at, datetime) else str(started_at),
                     error=progress.get("error"),
                     progress=progress.get("progress"),
                     current=progress.get("current"),
@@ -115,7 +115,7 @@ async def get_active_tasks():
                 task_id=gen_task.task_id,
                 profile_id=gen_task.profile_id,
                 text_preview=gen_task.text_preview,
-                started_at=gen_task.started_at,
+                started_at=gen_task.started_at.isoformat() if isinstance(gen_task.started_at, datetime) else str(gen_task.started_at),
             )
         )
 
