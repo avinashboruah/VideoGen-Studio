@@ -25,6 +25,7 @@ class HFProgressTracker:
         self._file_downloaded = {}  # Track downloaded bytes per file
         self._current_filename = ""
         self._active_tqdms = {}  # Track active tqdm instances
+        self._hf_tqdm_original_init = None  # For monkey-patching hf's tqdm
         self._hf_tqdm_original_update = None  # For monkey-patching hf's tqdm
 
     def _create_tracked_tqdm_class(self):
@@ -251,7 +252,12 @@ class HFProgressTracker:
 
             patched_count = 0
             for module_name in list(sys.modules.keys()):
-                if "huggingface" in module_name or module_name.startswith("tqdm"):
+                if (
+                    "huggingface" in module_name
+                    or module_name.startswith("tqdm")
+                    or module_name.startswith("diffusers")
+                    or module_name.startswith("transformers")
+                ):
                     try:
                         module = sys.modules[module_name]
                         for attr_name in tqdm_attr_names:
@@ -275,48 +281,59 @@ class HFProgressTracker:
                     except (AttributeError, TypeError):
                         pass
 
-            # ALSO monkey-patch the update method on huggingface_hub's tqdm class
-            # This is needed because the class was already defined at import time
+            # ALSO monkey-patch __init__ and update on huggingface_hub's tqdm class.
+            # On non-TTY streams (Docker / Kaggle subprocesses), tqdm defaults to
+            # disable=True and returns early in update() without incrementing self.n.
+            self._hf_tqdm_original_init = None
             self._hf_tqdm_original_update = None
             try:
                 from huggingface_hub.utils import tqdm as hf_tqdm_module
 
                 if hasattr(hf_tqdm_module, "tqdm"):
                     hf_tqdm_class = hf_tqdm_module.tqdm
+                    self._hf_tqdm_original_init = hf_tqdm_class.__init__
                     self._hf_tqdm_original_update = hf_tqdm_class.update
 
-                    # Create a wrapper that calls our tracking
-                    tracker = self  # Reference to HFProgressTracker instance
+                    tracker = self
+
+                    def patched_init(tqdm_self, *args, **kwargs):
+                        # Force-enable tracking even when stderr is not a TTY
+                        kwargs["disable"] = False
+                        return tracker._hf_tqdm_original_init(tqdm_self, *args, **kwargs)
 
                     def patched_update(tqdm_self, n=1):
                         result = tracker._hf_tqdm_original_update(tqdm_self, n)
 
-                        # Track this progress
                         with tracker._lock:
                             desc = getattr(tqdm_self, "desc", "") or ""
-                            current = getattr(tqdm_self, "n", 0)
+                            current = getattr(tqdm_self, "n", 0) or 0
                             total = getattr(tqdm_self, "total", 0) or 0
 
-                            # Skip non-byte progress bars
                             if "fetching" in desc.lower():
                                 return result
 
-                            # Skip until we have a meaningful total (at least 1MB)
-                            # This avoids the "100% at 0MB" issue when small config
-                            # files are counted before the real model files
                             MIN_TOTAL_BYTES = 1_000_000  # 1MB
                             if total >= MIN_TOTAL_BYTES:
-                                tracker._total_downloaded = current
-                                tracker._total_size = total
+                                bar_key = str(id(tqdm_self))
+                                tracker._file_sizes[bar_key] = total
+                                tracker._file_downloaded[bar_key] = current
+                                tracker._total_size = sum(tracker._file_sizes.values())
+                                tracker._total_downloaded = sum(tracker._file_downloaded.values())
 
                                 if tracker.progress_callback:
-                                    tracker.progress_callback(current, total, desc)
+                                    filename = desc.split(":")[0].strip() if ":" in desc else desc.strip()
+                                    tracker.progress_callback(
+                                        tracker._total_downloaded,
+                                        tracker._total_size,
+                                        filename,
+                                    )
 
                         return result
 
+                    hf_tqdm_class.__init__ = patched_init
                     hf_tqdm_class.update = patched_update
                     patched_count += 1
-                    logger.debug("Monkey-patched huggingface_hub.utils.tqdm.tqdm.update")
+                    logger.debug("Monkey-patched huggingface_hub.utils.tqdm.tqdm")
             except (ImportError, AttributeError) as e:
                 logger.warning("Could not monkey-patch hf_tqdm: %s", e)
 
@@ -347,15 +364,19 @@ class HFProgressTracker:
                             pass
                     self._patched_modules = {}
 
-                    # Restore hf_tqdm's original update method
-                    if self._hf_tqdm_original_update:
+                    # Restore hf_tqdm's original __init__ and update methods
+                    if self._hf_tqdm_original_init or self._hf_tqdm_original_update:
                         try:
                             from huggingface_hub.utils import tqdm as hf_tqdm_module
 
                             if hasattr(hf_tqdm_module, "tqdm"):
-                                hf_tqdm_module.tqdm.update = self._hf_tqdm_original_update
+                                if self._hf_tqdm_original_init:
+                                    hf_tqdm_module.tqdm.__init__ = self._hf_tqdm_original_init
+                                if self._hf_tqdm_original_update:
+                                    hf_tqdm_module.tqdm.update = self._hf_tqdm_original_update
                         except (ImportError, AttributeError):
                             pass
+                        self._hf_tqdm_original_init = None
                         self._hf_tqdm_original_update = None
 
                 except (ImportError, AttributeError):

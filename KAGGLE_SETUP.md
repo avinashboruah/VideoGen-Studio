@@ -120,6 +120,8 @@ os.makedirs(MODELS_DIR, exist_ok=True)
 env = os.environ.copy()
 env["VIDEOGEN_MODELS_DIR"] = MODELS_DIR
 env["HF_HUB_CACHE"] = MODELS_DIR
+env["HF_HUB_DISABLE_PROGRESS_BARS"] = "0"
+env["HF_HUB_DISABLE_XET"] = "1"
 env["NUMBA_CACHE_DIR"] = "/tmp/numba_cache"
 env["PYTHONUNBUFFERED"] = "1"
 
