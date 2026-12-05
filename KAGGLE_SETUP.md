@@ -56,6 +56,9 @@ pip install -q -r backend/requirements.txt
 pip install -q --no-deps chatterbox-tts
 pip install -q --no-deps hume-tada
 pip install -q git+https://github.com/QwenLM/Qwen3-TTS.git
+
+# Ensure transformers stays <=4.57.6 (diffusers requires T5EncoderModel from transformers 4.x)
+pip install -q "transformers>=4.49.0,<=4.57.6" "diffusers>=0.33.0" sentencepiece
 ```
 
 ---
@@ -90,8 +93,12 @@ import sys
 sys.path.insert(0, "/kaggle/working/VideoGen-Studio")
 
 import torch
+import transformers
+import diffusers
+from transformers import T5EncoderModel
 from backend.utils.platform_detect import get_vram_gb, get_cuda_dtype
 
+print("transformers:", transformers.__version__, "| diffusers:", diffusers.__version__)
 print("CUDA available:", torch.cuda.is_available())
 if torch.cuda.is_available():
     print("GPU:", torch.cuda.get_device_name(0))

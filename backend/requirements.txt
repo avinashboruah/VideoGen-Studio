@@ -72,3 +72,4 @@ python-multipart>=0.0.6
 Pillow>=10.0.0
 imageio>=2.34.0
 imageio-ffmpeg>=0.4.9
+sentencepiece>=0.2.0

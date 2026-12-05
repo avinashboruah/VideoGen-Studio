@@ -595,11 +595,6 @@ class GenerationSettingsResponse(BaseModel):
     max_render_duration_secs: int = 600
 
 
-class ActiveTasksResponse(BaseModel):
-    downloads: list[dict] = []
-    generations: list[dict] = []
-
-
 class StoryItemCreate(BaseModel):
     generation_id: str
     start_time_ms: int = 0
@@ -749,6 +744,11 @@ class ActiveGenerationTask(BaseModel):
     profile_id: str
     text_preview: str
     started_at: str = ""
+
+
+class ActiveTasksResponse(BaseModel):
+    downloads: list[ActiveDownloadTask] = []
+    generations: list[ActiveGenerationTask] = []
 
 
 class MCPClientBindingListResponse(BaseModel):
